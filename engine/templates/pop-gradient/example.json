@@ -1,0 +1,13 @@
+{
+  "orientation": "portrait",
+  "palette": "sunset",
+  "tag": "新品首发",
+  "title": "这个夏天玩点大的",
+  "items": [
+    { "name": "限时五折", "desc": "全品类参与，叠券更划算" },
+    { "name": "爆款返场", "desc": "去年断货王，终于补货了" },
+    { "name": "晒单有礼", "desc": "带话题晒单，抽全年免单" }
+  ],
+  "outro": { "line1": "就在今晚 8 点", "line2": "usualtool.com" },
+  "hold": 1.5
+}

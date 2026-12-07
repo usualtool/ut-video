@@ -1,0 +1,35 @@
+{
+  "$id": "ut-video/template/pop-gradient",
+  "title": "活力渐变（横竖屏通用）",
+  "description": "全屏对角三色渐变 + 白色悬浮圆斑缓慢漂移，白色圆角卡片配彩色渐变编号，标题带轻微回弹旋转入场，年轻有张力。适合活动促销、新功能速览、社媒传播、校园/泛场景内容。palette 可选 sunset 落日 / ocean 海洋 / candy 糖果 / forest 森林。orientation 选 portrait(1080x1920) 或 landscape(1920x1080)。2-4 个要点。",
+  "type": "object",
+  "required": ["tag", "title", "items", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "enum": ["portrait", "landscape"], "default": "portrait", "description": "画幅方向：portrait 竖屏 1080x1920，landscape 横屏 1920x1080" },
+    "palette": { "type": "string", "enum": ["sunset", "ocean", "candy", "forest"], "default": "sunset", "description": "配色主题：sunset 橙红紫、ocean 青蓝紫、candy 粉紫、forest 绿青蓝" },
+    "tag": { "type": "string", "maxLength": 16, "description": "顶部胶囊标签文字，如：新品首发" },
+    "title": { "type": "string", "maxLength": 14, "description": "主标题，白色特大字，如：这个夏天玩点大的" },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 12, "description": "要点名，如：限时五折" },
+          "desc": { "type": "string", "maxLength": 22, "description": "一句话说明，可空" }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "maxLength": 14, "description": "收尾主句，白色大字" },
+        "line2": { "type": "string", "maxLength": 20, "description": "收尾胶囊小字，如：usualtool.com" }
+      }
+    },
+    "hold": { "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "收尾画面额外停留秒数(0-10)，用于拉长整片时长" }
+  }
+}

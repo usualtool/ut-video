@@ -1,0 +1,60 @@
+@font-face {
+  font-family: "CN";
+  src: url("../fonts/AlibabaPuHuiTi-3-105-Heavy.woff2") format("woff2");
+  font-weight: 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "CN";
+  src: url("../fonts/AlibabaPuHuiTi-3-85-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "CN";
+  src: url("../fonts/AlibabaPuHuiTi-3-65-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "CN";
+  src: url("../fonts/AlibabaPuHuiTi-3-55-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "SERIF";
+  src: url("../fonts/noto-serif-sc-chinese-simplified-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "SERIF";
+  src: url("../fonts/noto-serif-sc-chinese-simplified-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "SERIF";
+  src: url("../fonts/noto-serif-sc-chinese-simplified-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "MONO";
+  src: url("../fonts/jetbrains-mono-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: block;
+}
+@font-face {
+  font-family: "MONO";
+  src: url("../fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "MONO";
+  src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}

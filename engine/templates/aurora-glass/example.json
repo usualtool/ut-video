@@ -1,0 +1,13 @@
+{
+  "orientation": "portrait",
+  "tag": "AURORA / EDITION",
+  "title": "全新一代引擎",
+  "accent": "#22d3ee",
+  "items": [
+    { "name": "极光渲染管线", "desc": "光斑漂移与星点闪烁，画面自带氛围" },
+    { "name": "玻璃拟态卡片", "desc": "通透质感，信息层级一目了然" },
+    { "name": "柔和运镜节奏", "desc": "缓入缓出，高级感来自克制" }
+  ],
+  "outro": { "line1": "看见每一束光", "line2": "usualtool.com" },
+  "hold": 1.5
+}

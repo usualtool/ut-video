@@ -1,0 +1,27 @@
+{
+  "name": "usualtool/ut-video",
+  "description": "UT Framework AI video engine: props in, Motion Canvas headless render out",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "UsualTool\\Video\\": "src/"
+    }
+  },
+  "extra": {
+    "ut": {
+      "module": "ut-video"
+    }
+  },
+  "scripts": {
+    "post-install-cmd": [
+      "@php install-engine.php"
+    ],
+    "post-update-cmd": [
+      "@php install-engine.php"
+    ]
+  }
+}

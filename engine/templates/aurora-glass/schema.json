@@ -1,0 +1,35 @@
+{
+  "$id": "ut-video/template/aurora-glass",
+  "title": "极光玻璃（横竖屏通用）",
+  "description": "深邃夜空渐变底 + 三色极光光斑缓慢漂移 + 星点闪烁，白色玻璃拟态卡片配彩色渐变编号，光感高级、动效柔和。适合品牌宣传、产品发布、能力总览。orientation 选 portrait(1080x1920) 或 landscape(1920x1080)。2-4 个要点。",
+  "type": "object",
+  "required": ["tag", "title", "accent", "items", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "enum": ["portrait", "landscape"], "default": "portrait", "description": "画幅方向：portrait 竖屏 1080x1920，landscape 横屏 1920x1080" },
+    "tag": { "type": "string", "maxLength": 22, "pattern": "^[\\x00-\\x7F]+$", "description": "顶部小标签，纯 ASCII，如 AURORA / BRAND" },
+    "title": { "type": "string", "maxLength": 14, "description": "主标题，逐字打出，如：全新一代引擎" },
+    "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "极光主色，推荐 #22d3ee 青、#f472b6 粉、#a3e635 绿" },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 12, "description": "要点名，如：一体化架构" },
+          "desc": { "type": "string", "maxLength": 22, "description": "一句话说明，可空" }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "maxLength": 14, "description": "收尾主句，白色大字" },
+        "line2": { "type": "string", "maxLength": 24, "description": "收尾小字，如 usualtool.com" }
+      }
+    },
+    "hold": { "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "收尾画面额外停留秒数(0-10)，用于拉长整片时长" }
+  }
+}

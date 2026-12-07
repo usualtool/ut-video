@@ -1,0 +1,35 @@
+{
+  "$id": "ut-video/template/gold-noir",
+  "title": "黑金奢感（横竖屏通用）",
+  "description": "近黑底色 + 流动金辉 + 缓缓上升的金色粒子，衬线大标题配细金线编辑式条目，四角金饰收边，克制而贵气。适合高端品牌、年度报告、颁奖致辞、大促发布。orientation 选 portrait(1080x1920) 或 landscape(1920x1080)。2-4 个要点。",
+  "type": "object",
+  "required": ["tag", "title", "items", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "enum": ["portrait", "landscape"], "default": "portrait", "description": "画幅方向：portrait 竖屏 1080x1920，landscape 横屏 1920x1080" },
+    "tag": { "type": "string", "maxLength": 14, "pattern": "^[\\x00-\\x7F]+$", "description": "顶部小标签，纯 ASCII，如 PREMIUM / 2026" },
+    "title": { "type": "string", "maxLength": 14, "description": "主标题，如：鎏金之夜" },
+    "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "金色主题色，默认 #d4af37，一般无需修改" },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 12, "description": "要点名，如：匠心工艺" },
+          "desc": { "type": "string", "maxLength": 22, "description": "一句话说明，可空" }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "maxLength": 14, "description": "收尾主句，大字" },
+        "line2": { "type": "string", "maxLength": 24, "description": "收尾小字，如 usualtool.com" }
+      }
+    },
+    "hold": { "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "收尾画面额外停留秒数(0-10)，用于拉长整片时长" }
+  }
+}
