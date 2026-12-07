@@ -1,8 +1,8 @@
 {
   "name": "usualtool/ut-video",
   "description": "UT Framework AI video engine: props in, Motion Canvas headless render out",
-  "type": "library",
-  "license": "MIT",
+  "homepage": "https://github.com/usualtool",
+  "license": "Apache-2.0",
   "require": {
     "php": ">=7.4"
   },
