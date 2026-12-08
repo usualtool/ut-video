@@ -342,7 +342,7 @@ render-job.cjs
 | 编码 | H.264 + AAC | `-c:v libx264 -crf 23 -preset medium -c:a aac -b:a 128k` |
 | 时长 | 由模板决定 | explainer 约 20s / 5 页，announcement 约 49s / 6 页 |
 
-横屏视频需在 props 显式指定（暂未实现，保留接口）。
+横屏视频需在 props 显式指定。
 
 ---
 
