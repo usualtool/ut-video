@@ -1,0 +1,50 @@
+{
+  "$schema": "ut-video/template-schema",
+  "name": "kinetic-cinema",
+  "description": "通用动感模板：多场景多转场，暗夜霓虹大片视觉，封面→内容页×N（大字/列表/强调三布局自动轮换）→结尾",
+  "orientation": ["portrait", "landscape"],
+  "props": {
+    "accent": { "type": "hex", "default": "#00E5FF", "desc": "主霓虹色" },
+    "accent2": { "type": "hex", "default": "#FF2D95", "desc": "辅助色（品红）" },
+    "accent3": { "type": "hex", "default": "#FFB300", "desc": "辅助色（琥珀）" },
+    "cover": {
+      "type": "object",
+      "required": ["title"],
+      "props": {
+        "tag": { "type": "string", "desc": "顶部小字（品牌/栏目名）" },
+        "title": { "type": "string", "desc": "大标题，逐字弹入，建议 4-10 字" },
+        "subtitle": { "type": "string", "desc": "副标题" }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "desc": "内容页，每项独立一个场景，页间转场轮换",
+      "item": {
+        "heading": { "type": "string", "required": true, "desc": "页标题" },
+        "lines": { "type": "string[]", "maxItems": 5, "desc": "≥2 条时自动选用列表页布局" },
+        "stat": {
+          "type": "object",
+          "desc": "有值时自动选用强调页布局",
+          "props": {
+            "value": { "type": "string", "desc": "超大数值/关键词" },
+            "label": { "type": "string", "desc": "数值说明" }
+          }
+        },
+        "note": { "type": "string", "desc": "补充说明（大字页/强调页显示）" }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1"],
+      "props": {
+        "line1": { "type": "string", "desc": "结尾大字" },
+        "line2": { "type": "string", "desc": "结尾副行" }
+      }
+    },
+    "hold": { "type": "number", "min": 0, "max": 10, "default": 0, "desc": "无配音时每页停留秒数" },
+    "narration": { "type": "object", "desc": "配音配置（voice + items 数组，key: cover/0..n-1/outro）" }
+  },
+  "narrationKeys": ["cover", "0..n-1", "outro"]
+}

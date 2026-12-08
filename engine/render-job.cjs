@@ -413,11 +413,38 @@ async function main() {
       throw new Error('props invalid: ' + errors.join('; '));
     }
     const tsx = tpl.build(job.props);
-    writeFileSync(join(ROOT, 'src', 'scenes', 'generated.tsx'), tsx);
+    // 多场景约定：模板可选导出 buildScenes(props) => { scenes: [{name, tsx}], width?, height?, background? }
+    // 有 buildScenes 时写多个 scene 文件并注册到 project；否则走单 scene 旧路径
+    let sceneFiles = [{ file: 'generated.tsx', tsx }];
+    if (typeof tpl.buildScenes === 'function') {
+      const multi = tpl.buildScenes(job.props);
+      if (multi && Array.isArray(multi.scenes) && multi.scenes.length) {
+        sceneFiles = multi.scenes.map((s, i) => ({
+          file: i === 0 ? 'generated.tsx' : 'generated_' + i + '.tsx',
+          tsx: s.tsx,
+        }));
+      }
+    }
+    const scenesDir = join(ROOT, 'src', 'scenes');
+    // 清理旧的多 scene 文件，避免残留
+    for (const f of readdirSync(scenesDir)) {
+      if (/^generated(_\d+)?\.(tsx|meta)$/.test(f)) {
+        try { rmSync(join(scenesDir, f)); } catch {}
+      }
+    }
+    const imports = [];
+    sceneFiles.forEach((sf, i) => {
+      writeFileSync(join(scenesDir, sf.file), sf.tsx);
+      // scene meta 缺失会导致编辑器警告；预置空 timeEvents 的 meta
+      writeFileSync(join(scenesDir, sf.file.replace(/\.tsx$/, '.meta')), JSON.stringify({ version: 0, timeEvents: [], seed: (2718970247 + i * 7919) >>> 0 }, null, 2) + '\n');
+      const varName = i === 0 ? 'generated' : 'generated_' + i;
+      const from = i === 0 ? './scenes/generated' : './scenes/generated_' + i;
+      imports.push(`import ${varName} from '${from}?scene';`);
+    });
     const width = typeof tpl.width === 'function' ? (Number(tpl.width(job.props)) || 1080) : (Number(tpl.width) || 1080);
     const height = typeof tpl.height === 'function' ? (Number(tpl.height(job.props)) || 1920) : (Number(tpl.height) || 1920);
     const background = typeof tpl.background === 'function' ? (tpl.background(job.props) || '#f7f9fc') : (typeof tpl.background === 'string' ? tpl.background : '#f7f9fc');
-    writeFileSync(join(ROOT, 'src', 'project.ts'), `import { makeProject } from '@motion-canvas/core';\nimport './styles.css';\nimport generated from './scenes/generated?scene';\n\nexport default makeProject({\n  scenes: [generated],\n  width: ${width},\n  height: ${height},\n  background: '${background}',\n});\n`);
+    writeFileSync(join(ROOT, 'src', 'project.ts'), `import { makeProject } from '@motion-canvas/core';\nimport './styles.css';\n${imports.join('\n')}\n\nexport default makeProject({\n  scenes: [${imports.map((_, i) => (i === 0 ? 'generated' : 'generated_' + i)).join(', ')}],\n  width: ${width},\n  height: ${height},\n  background: '${background}',\n});\n`);
     let meta = null;
     try { meta = JSON.parse(readFileSync(join(ROOT, 'src', 'project.meta'), 'utf8')); } catch {}
     if (meta && typeof meta === 'object') {
