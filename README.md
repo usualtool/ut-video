@@ -1,4 +1,4 @@
-# UT Framework 视频生成引擎（依赖包）
+# UTFramework 视频生成引擎
 
 基于 Motion Canvas headless 渲染 + Edge TTS 自动配音的声明式视频引擎。
 
@@ -9,8 +9,8 @@
 ```
 ut-lib/Ai.php
   ├── ToolDo_video_templates()   → Video::templates()
-  ├── ToolDo_create_video()      → Video::render($template, $props)   // 异步，立即返回 job id
-  ├── ToolDo_video_status()      → Video::status($jobId)              // 轮询
+  ├── ToolDo_create_video()      → Video::render($template, $props)
+  ├── ToolDo_video_status()      → Video::status($jobId)
   └── ToolDo_video_unlock()      → Video::unlock()
 ```
 
