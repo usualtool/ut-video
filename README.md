@@ -1,6 +1,6 @@
-# ut-video — UT Framework 视频生成引擎（依赖包）
+# UT Framework 视频生成引擎（依赖包）
 
-Prop 进，视频出。基于 Motion Canvas headless 渲染 + Edge TTS 自动配音的声明式视频引擎。
+基于 Motion Canvas headless 渲染 + Edge TTS 自动配音的声明式视频引擎。
 
 ---
 
