@@ -239,12 +239,81 @@ async function launchEditor(urlFor, portFor) {
   throw new Error('vite failed to start after 3 attempts. tail: ' + (lastTail || '(no output)').slice(-600));
 }
 
+async function synthesizeNarration(job) {
+  const narr = job.props && job.props.narration;
+  if (!narr || job.props.audio) return;
+  const items = Array.isArray(narr.items) ? narr.items.filter(x => x && x.key && x.text) : [];
+  if (!items.length) return;
+  const audioDir = join(jobDir, 'audio');
+  mkdirSync(audioDir, { recursive: true });
+  writeFileSync(join(audioDir, 'request.json'), JSON.stringify({ voice: narr.voice, rate: narr.rate, volume: narr.volume, pitch: narr.pitch, items }, null, 2));
+  writeStatus({ state: 'tts', message: 'synthesizing narration (' + items.length + ' clips)' });
+  await new Promise((resolve, reject) => {
+    const p = spawn(process.execPath, [join(__dirname, 'tts.cjs'), audioDir, join(audioDir, 'request.json')], { cwd: ROOT });
+    let tail = '';
+    p.stdout.on('data', d => { tail += String(d); });
+    p.stderr.on('data', d => { tail += String(d); });
+    p.on('exit', code => (code === 0 ? resolve() : reject(new Error('tts failed: ' + tail.slice(-400)))));
+  });
+  const durations = JSON.parse(readFileSync(join(audioDir, 'durations.json'), 'utf8'));
+  const engineAudio = join(ROOT, 'audio');
+  mkdirSync(engineAudio, { recursive: true });
+  try {
+    const now = Date.now();
+    for (const f of readdirSync(engineAudio)) {
+      if (!f.endsWith('.mp3')) continue;
+      const full = join(engineAudio, f);
+      if (now - statSync(full).mtimeMs > 86400000) { try { rmSync(full); } catch (e) { /* ignore */ } }
+    }
+  } catch (e) { /* ignore */ }
+  const audio = {};
+  for (const key of Object.keys(durations)) {
+    const name = (job.id || 'job') + '-' + key + '.mp3';
+    copyFileSync(join(audioDir, key + '.mp3'), join(engineAudio, name));
+    audio[key] = { src: '/audio/' + name, duration: durations[key] };
+  }
+  job.props.audio = audio;
+  job._narration = true;
+}
+
+async function muxNarration(job, tpl, finalPath) {
+  const narr = job.props.narration;
+  const items = narr.items.filter(x => x && x.key && x.text);
+  const tl = tpl.narrationOffsets(job.props);
+  const audioDir = join(jobDir, 'audio');
+  const inputs = ['-f', 'lavfi', '-t', String(tl.total + 1.5), '-i', 'anullsrc=r=24000:cl=mono'];
+  const chains = [];
+  const maps = ['[0]'];
+  items.forEach((it, i) => {
+    inputs.push('-i', join(audioDir, it.key + '.mp3'));
+    const ms = Math.round((tl.offsets[it.key] || 0) * 1000);
+    chains.push('[' + (i + 1) + ']aformat=sample_rates=24000:channel_layouts=mono,adelay=' + ms + '[d' + i + ']');
+    maps.push('[d' + i + ']');
+  });
+  const fc = chains.join(';') + ';' + maps.join('') + 'amix=inputs=' + (items.length + 1) + ':normalize=0[a]';
+  const master = join(audioDir, 'master.m4a');
+  await new Promise((resolve, reject) => {
+    execFile('ffmpeg', [...inputs, '-filter_complex', fc, '-map', '[a]', '-c:a', 'aac', '-b:a', '96k', '-y', master], { windowsHide: true }, (err, so, se) => {
+      if (err) reject(new Error('mix failed: ' + String(se).slice(-300))); else resolve();
+    });
+  });
+  const mixed = join(audioDir, 'mixed.mp4');
+  // 不用 -shortest：成片因帧量化略短于母带，取较短流会剪掉尾句；音频超出的部分静止画面自然收尾
+  await new Promise((resolve, reject) => {
+    execFile('ffmpeg', ['-i', finalPath, '-i', master, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-y', mixed], { windowsHide: true }, (err, so, se) => {
+      if (err) reject(new Error('mux failed: ' + String(se).slice(-300))); else resolve();
+    });
+  });
+  copyFileSync(mixed, finalPath);
+}
+
 async function main() {
   await acquireLock();
   log('lock acquired');
   killOrphans();
   const job = JSON.parse(readFileSync(join(jobDir, 'job.json'), 'utf8'));
   try {
+    await synthesizeNarration(job);
     writeStatus({ state: 'generating', message: 'building scene code' });
 
     const tpl = require(join(ROOT, 'templates', job.template, 'template.cjs'));
@@ -375,6 +444,12 @@ async function main() {
       copyFileSync(result.file, finalPath);
     }
     log('final video: ' + finalPath);
+
+    if (job._narration) {
+      writeStatus({ state: 'encoding', message: 'mixing narration audio' });
+      await muxNarration(job, tpl, finalPath);
+      log('narration mixed');
+    }
 
     let publicFile = '';
     try {
