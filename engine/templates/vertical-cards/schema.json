@@ -1,0 +1,49 @@
+{
+  "$id": "ut-video/template/vertical-cards",
+  "title": "竖屏知识卡片系列（v1）",
+  "description": "1080x1920 竖屏：标题逐字打出 + N 张白卡片（卡片名/要点/规则行/胶囊/进度条）+ 收尾两行口号。每卡约 4.3 秒，标题 1.6 秒，收尾 1.6 秒。3 卡约 16 秒。",
+  "type": "object",
+  "required": ["title", "accent", "cards", "outro"],
+  "properties": {
+    "title": { "type": "string", "maxLength": 12, "description": "顶部主标题，逐字打出" },
+    "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "主色，用于标题下划线和收尾第二行，如 #3b82f6" },
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["name", "point", "rows", "chips"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 6, "description": "卡片名，如：备案先行" },
+          "point": { "type": "string", "maxLength": 12, "description": "一句话要点，如：先备案，再上线" },
+          "pointColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "本卡主题色（要点文字/胶囊文字/进度条），默认 #b45309" },
+          "rows": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["text"],
+              "properties": {
+                "text": { "type": "string", "maxLength": 16, "description": "规则行文字" },
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "行首圆点色，默认 #22c55e；警示行用 #ef4444" }
+              }
+            }
+          },
+          "chips": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string", "maxLength": 6 } },
+          "meterLabel": { "type": "string", "maxLength": 6, "description": "进度条标签，默认：资质完备度" },
+          "meterRatio": { "type": "number", "minimum": 0.3, "maximum": 1, "description": "进度条最终填充比例，默认 0.75" }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "maxLength": 6, "description": "收尾第一行，深色" },
+        "line2": { "type": "string", "maxLength": 6, "description": "收尾第二行，accent 色" }
+      }
+    }
+  }
+}

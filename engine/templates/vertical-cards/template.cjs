@@ -1,4 +1,4 @@
-
+const SCENE = `
 import {
   makeScene2D,
   Circle,
@@ -20,93 +20,7 @@ import {
   type Ref,
 } from '@motion-canvas/core';
 
-const PROPS = {
-  "title": "30 秒避开装修坑",
-  "accent": "#3b82f6",
-  "cards": [
-    {
-      "name": "合同先行",
-      "point": "先签合同，再开工",
-      "pointColor": "#b45309",
-      "rows": [
-        {
-          "color": "#22c55e",
-          "text": "报价单逐项写清，防增项"
-        },
-        {
-          "color": "#22c55e",
-          "text": "工期违约金写进合同"
-        },
-        {
-          "color": "#ef4444",
-          "text": "口头承诺一律不算数"
-        }
-      ],
-      "chips": [
-        "增项",
-        "违约金",
-        "保修期"
-      ],
-      "meterLabel": "避坑完备度",
-      "meterRatio": 0.75
-    },
-    {
-      "name": "材料把关",
-      "point": "主材进场先验收",
-      "pointColor": "#15803d",
-      "rows": [
-        {
-          "color": "#22c55e",
-          "text": "型号批次对报价单"
-        },
-        {
-          "color": "#22c55e",
-          "text": "索要质检报告"
-        },
-        {
-          "color": "#ef4444",
-          "text": "以次充好立即停工"
-        }
-      ],
-      "chips": [
-        "验收",
-        "质检",
-        "留样"
-      ],
-      "meterLabel": "避坑完备度",
-      "meterRatio": 0.8
-    },
-    {
-      "name": "付款节奏",
-      "point": "按进度分期付",
-      "pointColor": "#1d4ed8",
-      "rows": [
-        {
-          "color": "#22c55e",
-          "text": "开工30% 中期30%"
-        },
-        {
-          "color": "#22c55e",
-          "text": "尾款验收后再付"
-        },
-        {
-          "color": "#ef4444",
-          "text": "一次性付清 = 没退路"
-        }
-      ],
-      "chips": [
-        "分期",
-        "留尾款"
-      ],
-      "meterLabel": "避坑完备度",
-      "meterRatio": 0.85
-    }
-  ],
-  "outro": {
-    "line1": "先规划",
-    "line2": "再开工"
-  }
-};
+const PROPS = __PROPS_JSON__;
 
 const DARK = '#1e2a44';
 
@@ -371,3 +285,74 @@ export default makeScene2D(function* (view) {
   );
   yield* waitFor(0.5);
 });
+`;
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function validate(props) {
+  const errors = [];
+  if (!props || typeof props !== 'object') {
+    return ['props must be an object'];
+  }
+  if (typeof props.title !== 'string' || !props.title) errors.push('title is required');
+  if (props.title && props.title.length > 12) errors.push('title max 12 chars');
+  if (!HEX.test(props.accent || '')) errors.push('accent must be 6-digit hex');
+  if (!Array.isArray(props.cards) || props.cards.length < 1 || props.cards.length > 3) {
+    errors.push('cards needs 1-3 items');
+  }
+  (props.cards || []).forEach((c, i) => {
+    if (!c.name || !c.point) errors.push('cards[' + i + '] missing name/point');
+    if (c.name && c.name.length > 6) errors.push('cards[' + i + '].name max 6 chars');
+    if (c.point && c.point.length > 12) errors.push('cards[' + i + '].point max 12 chars');
+    if (c.pointColor && !HEX.test(c.pointColor)) errors.push('cards[' + i + '].pointColor hex');
+    if (!Array.isArray(c.rows) || c.rows.length < 2 || c.rows.length > 3) {
+      errors.push('cards[' + i + '].rows needs 2-3 items');
+    }
+    (c.rows || []).forEach((r, j) => {
+      if (!r.text || r.text.length > 18) errors.push('cards[' + i + '].rows[' + j + '].text max 18 chars');
+      if (r.color && !HEX.test(r.color)) errors.push('cards[' + i + '].rows[' + j + '].color hex');
+    });
+    if (!Array.isArray(c.chips) || c.chips.length < 2 || c.chips.length > 4) {
+      errors.push('cards[' + i + '].chips needs 2-4 items');
+    }
+    (c.chips || []).forEach((t, j) => {
+      if (typeof t !== 'string' || t.length > 6) errors.push('cards[' + i + '].chips[' + j + '] max 6 chars');
+    });
+    if (typeof c.meterRatio === 'number' && (c.meterRatio < 0.3 || c.meterRatio > 1)) {
+      errors.push('cards[' + i + '].meterRatio between 0.3 and 1');
+    }
+  });
+  if (!props.outro || !props.outro.line1 || !props.outro.line2) errors.push('outro.line1/line2 required');
+  return errors;
+}
+
+function build(props) {
+  const cards = props.cards.map(c => ({
+    name: c.name,
+    point: c.point,
+    pointColor: c.pointColor || '#b45309',
+    rows: c.rows.map(r => ({ color: r.color || '#22c55e', text: r.text })),
+    chips: c.chips,
+    meterLabel: c.meterLabel || '资质完备度',
+    meterRatio: typeof c.meterRatio === 'number' ? c.meterRatio : 0.75,
+  }));
+  const normalized = {
+    title: props.title,
+    accent: props.accent,
+    cards,
+    outro: { line1: props.outro.line1, line2: props.outro.line2 },
+  };
+  return SCENE.replace('__PROPS_JSON__', JSON.stringify(normalized, null, 2));
+}
+
+module.exports = { name: 'vertical-cards', validate, build, estimateSeconds(props) {
+  const cards = (props.cards || []).map(c => ({
+    rows: (c.rows || []).length,
+    chips: (c.chips || []).length,
+  }));
+  const per = cards.reduce(
+    (s, c) => s + 0.3 + 0.4 + 1.0 + c.rows * 0.45 + 0.6 + Math.max(0, c.chips - 1) * 0.1 + 0.75,
+    0
+  );
+  return Math.round((1.55 + per + 2.0) * 10) / 10;
+} };

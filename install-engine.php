@@ -44,7 +44,15 @@ function utv_copy_dir(string $src, string $dst): void
         RecursiveIteratorIterator::LEAVES_ONLY
     );
     foreach ($it as $item) {
-        $rel = substr($item->getPathname(), strlen($src) + 1);
+        $rel = str_replace('\\', '/', substr($item->getPathname(), strlen($src) + 1));
+        // 保护本机配置：目标已存在 config.json 时跳过覆盖（chrome/ffmpeg/ffprobe/publicDir 等自定义键不丢失）
+        if ($rel === 'config.json' && is_file($dst . DIRECTORY_SEPARATOR . 'config.json')) {
+            continue;
+        }
+        // 跳过生成的体积目录：node_modules 由 npm 安装、output 为渲染产物
+        if (strpos($rel, 'node_modules') === 0 || strpos($rel, 'output') === 0) {
+            continue;
+        }
         $to = $dst . DIRECTORY_SEPARATOR . $rel;
         if (!is_dir(dirname($to))) {
             mkdir(dirname($to), 0755, true);
@@ -218,27 +226,69 @@ if (!is_dir($engineTarget)) {
 utv_copy_dir($pkgRoot . DIRECTORY_SEPARATOR . 'engine', $engineTarget);
 echo "[ut-video] engine copied\n";
 
-$hasLock = is_file($engineTarget . DIRECTORY_SEPARATOR . 'package-lock.json');
-$registry = 'https://registry.npmmirror.com';
-$cmd1 = "cd " . escapeshellarg($engineTarget) . " && npm " . ($hasLock ? 'ci' : 'install') . " --registry={$registry} 2>&1";
-echo "[ut-video] npm deps installing ...\n";
-$out1 = shell_exec($cmd1);
-if ($out1 === null || preg_match('/npm error/i', (string)$out1)) {
-    echo "[ut-video] primary install failed, retrying with npm install ...\n";
-    if ($hasLock) {
-        @unlink($engineTarget . DIRECTORY_SEPARATOR . 'package-lock.json');
+// node_modules 已就绪则跳过 npm 安装（幂等，避免 composer 每次操作都重装）
+$depsReady = is_dir($engineTarget . DIRECTORY_SEPARATOR . 'node_modules' . DIRECTORY_SEPARATOR . '@motion-canvas' . DIRECTORY_SEPARATOR . 'core');
+if ($depsReady) {
+    echo "[ut-video] npm deps ok (cached)\n";
+} else {
+    $hasLock = is_file($engineTarget . DIRECTORY_SEPARATOR . 'package-lock.json');
+    $registry = 'https://registry.npmmirror.com';
+    $cmd1 = "cd " . escapeshellarg($engineTarget) . " && npm " . ($hasLock ? 'ci' : 'install') . " --registry={$registry} 2>&1";
+    echo "[ut-video] npm deps installing ...\n";
+    $out1 = shell_exec($cmd1);
+    if ($out1 === null || preg_match('/npm error/i', (string)$out1)) {
+        echo "[ut-video] primary install failed, retrying with npm install ...\n";
+        if ($hasLock) {
+            @unlink($engineTarget . DIRECTORY_SEPARATOR . 'package-lock.json');
+        }
+        $out2 = shell_exec("cd " . escapeshellarg($engineTarget) . " && npm install --registry={$registry} 2>&1");
+        if ($out2 === null || preg_match('/npm error/i', (string)$out2)) {
+            echo "[ut-video] WARN: npm install failed, engine not ready. Re-run: php install-engine.php\n";
+            exit(0);
+        }
     }
-    $out2 = shell_exec("cd " . escapeshellarg($engineTarget) . " && npm install --registry={$registry} 2>&1");
-    if ($out2 === null || preg_match('/npm error/i', (string)$out2)) {
-        echo "[ut-video] WARN: npm install failed, engine not ready. Re-run: php install-engine.php\n";
-        exit(0);
-    }
+    echo "[ut-video] npm deps ok\n";
 }
-echo "[ut-video] npm deps ok\n";
 
 utv_ensure_chrome($engineTarget);
 
+// 探测 ffmpeg/ffprobe：PATH（where/which）→ 常见安装位置，找到即写入 config.json，保证配音时长探测与混流可用
+function utv_scan_binary(string $name): ?string
+{
+    $isWin = DIRECTORY_SEPARATOR === '\\';
+    $cmd = $isWin ? "where {$name} 2>NUL" : "which {$name} 2>/dev/null";
+    $out = @shell_exec($cmd);
+    if (is_string($out) && $out !== '') {
+        foreach (array_filter(array_map('trim', explode("\n", str_replace("\r", '', $out)))) as $line) {
+            if ($line !== '' && is_file($line)) {
+                return $line;
+            }
+        }
+    }
+    $candidates = $isWin
+        ? ['C:\\ffmpeg\\bin\\' . $name . '.exe', 'C:\\Program Files\\ffmpeg\\bin\\' . $name . '.exe']
+        : ['/usr/local/bin/' . $name, '/usr/bin/' . $name, '/snap/bin/' . $name];
+    foreach ($candidates as $cand) {
+        if (is_file($cand)) {
+            return $cand;
+        }
+    }
+    return null;
+}
+
 $config = utv_read_config($engineTarget);
+if (empty($config['ffmpeg']) || empty($config['ffprobe'])) {
+    $ff = utv_scan_binary('ffmpeg');
+    $fp = utv_scan_binary('ffprobe');
+    if ($ff !== null && $fp !== null) {
+        $config['ffmpeg'] = $ff;
+        $config['ffprobe'] = $fp;
+        echo "[ut-video] ffmpeg: {$ff}\n";
+        echo "[ut-video] ffprobe: {$fp}\n";
+    } else {
+        echo "[ut-video] WARN: ffmpeg/ffprobe not found in PATH; narration sync/mix will fail. Set 'ffmpeg'/'ffprobe' in engine config.json\n";
+    }
+}
 $config['nodeVersion'] = $nodeVer;
 $config['installedAt'] = date('c');
 utv_write_config($engineTarget, $config);

@@ -115,7 +115,7 @@ function freePort() {
 
 function ffprobeValid(file) {
   return new Promise(resolve => {
-    execFile('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'format=duration', '-of', 'json', file],
+    execFile(resolveTool('ffprobe'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'format=duration', '-of', 'json', file],
       { timeout: 15000, shell: true }, (err, stdout) => {
         if (err) { log('ffprobe err: ' + (err && err.message || 'unknown') + ' | stdout: ' + String(stdout || '').slice(0, 80)); return resolve(null); }
         try {
@@ -196,9 +196,21 @@ function resolveChrome() {
   return null;
 }
 
+// 解析外部工具：UT_VIDEO_FFMPEG/UT_VIDEO_FFPROBE 环境变量 → config.json 的 ffmpeg/ffprobe 字段 → PATH
+function resolveTool(kind) {
+  const upper = kind.toUpperCase();
+  const envP = process.env['UT_VIDEO_' + upper] || process.env[upper];
+  if (envP && existsSync(envP)) return envP;
+  try {
+    const config = JSON.parse(readFileSync(join(ROOT, 'config.json'), 'utf8'));
+    if (config[kind] && existsSync(config[kind])) return config[kind];
+  } catch {}
+  return kind;
+}
+
 function downscale(input, output, w, h) {
   return new Promise((resolve, reject) => {
-    execFile('ffmpeg', ['-y', '-i', input, '-vf', 'scale=' + w + ':' + h + ':flags=lanczos', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', output],
+    execFile(resolveTool('ffmpeg'), ['-y', '-i', input, '-vf', 'scale=' + w + ':' + h + ':flags=lanczos', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', output],
       { timeout: 300000, shell: true }, err => (err ? reject(err) : resolve()));
   });
 }
@@ -295,14 +307,14 @@ async function muxNarration(job, tpl, finalPath) {
   const fc = chains.join(';') + ';' + maps.join('') + 'amix=inputs=' + (items.length + 1) + ':normalize=0[a]';
   const master = join(audioDir, 'master.m4a');
   await new Promise((resolve, reject) => {
-    execFile('ffmpeg', [...inputs, '-filter_complex', fc, '-map', '[a]', '-c:a', 'aac', '-b:a', '96k', '-y', master], { windowsHide: true }, (err, so, se) => {
+    execFile(resolveTool('ffmpeg'), [...inputs, '-filter_complex', fc, '-map', '[a]', '-c:a', 'aac', '-b:a', '96k', '-y', master], { windowsHide: true }, (err, so, se) => {
       if (err) reject(new Error('mix failed: ' + String(se).slice(-300))); else resolve();
     });
   });
   const mixed = join(audioDir, 'mixed.mp4');
   // 不用 -shortest：成片因帧量化略短于母带，取较短流会剪掉尾句；音频超出的部分静止画面自然收尾
   await new Promise((resolve, reject) => {
-    execFile('ffmpeg', ['-i', finalPath, '-i', master, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-y', mixed], { windowsHide: true }, (err, so, se) => {
+    execFile(resolveTool('ffmpeg'), ['-i', finalPath, '-i', master, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k', '-y', mixed], { windowsHide: true }, (err, so, se) => {
       if (err) reject(new Error('mux failed: ' + String(se).slice(-300))); else resolve();
     });
   });
@@ -571,7 +583,15 @@ async function main() {
 
     let publicFile = '';
     try {
-      const uploadDir = join(ROOT, '..', '..', '..', 'open', 'assets', 'upload', 'ai');
+      // 公开副本根目录：config.json 的 publicDir（绝对路径）优先，默认相对引擎目录上三级（runtime 布局下为框架根）
+      let uploadRoot = '';
+      try {
+        const cfg = JSON.parse(readFileSync(join(ROOT, 'config.json'), 'utf8'));
+        uploadRoot = (typeof cfg.publicDir === 'string' && cfg.publicDir) || '';
+      } catch {}
+      const uploadDir = uploadRoot
+        ? join(uploadRoot, 'assets', 'upload', 'ai')
+        : join(ROOT, '..', '..', '..', 'open', 'assets', 'upload', 'ai');
       mkdirSync(uploadDir, { recursive: true });
       publicFile = join(uploadDir, basename(jobDir) + '.mp4');
       copyFileSync(finalPath, publicFile);

@@ -24,9 +24,20 @@ if (!items.length) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 
+// ffprobe 路径解析：UT_VIDEO_FFPROBE/FFPROBE 环境变量 → config.json → PATH（与 render-job.cjs 同规则）
+function ffprobePath() {
+  const envP = process.env.UT_VIDEO_FFPROBE || process.env.FFPROBE;
+  if (envP && existsSync(envP)) return envP;
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
+    if (config.ffprobe && existsSync(config.ffprobe)) return config.ffprobe;
+  } catch {}
+  return 'ffprobe';
+}
+
 function probe(file) {
   try {
-    const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+    const out = execFileSync(ffprobePath(), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
     const d = parseFloat(String(out).trim());
     return isFinite(d) ? d : 0;
   } catch (e) {
