@@ -556,7 +556,10 @@ async function main() {
     await page.screenshot({ path: join(jobDir, 'after-click.png') }).catch(() => {});
     log('post-click editor state captured');
 
-    const result = await waitForValidVideo(ENGINE_OUTPUT, minMtime, 360000, () => viteProc && viteProc.exitCode === null);
+    // 渲染等待上限按时长动态计算：软渲染约 6s/视频秒，上限 60 分钟
+    const est = Number(tpl.estimateSeconds(job.props)) || 20;
+    const waitMs = Math.min(Math.max(360000, est * 12000), 3600000);
+    const result = await waitForValidVideo(ENGINE_OUTPUT, minMtime, waitMs, () => viteProc && viteProc.exitCode === null);
     log('video wait finished: ' + (result ? result.duration + 's' : 'timeout'));
     await page.screenshot({ path: join(jobDir, 'editor-state.png') });
     await browser.close();
