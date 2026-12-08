@@ -6,6 +6,8 @@ const puppeteer = require('puppeteer-core');
 
 const ROOT = join(__dirname);
 const ENGINE_OUTPUT = join(ROOT, 'output');
+const ENGINE_PUBLIC = join(ROOT, 'public');
+const ENGINE_IMAGES = join(ENGINE_PUBLIC, 'images');
 
 const jobDir = process.argv[2];
 if (!jobDir || !existsSync(join(jobDir, 'job.json'))) {
@@ -307,6 +309,94 @@ async function muxNarration(job, tpl, finalPath) {
   copyFileSync(mixed, finalPath);
 }
 
+// 图片魔数检测：防止把 HTML 错误页/404 页当成图片存下来导致渲染崩溃
+function looksLikeImage(buf) {
+  if (!buf || buf.length < 12) return false;
+  const b = buf;
+  const ascii = b.slice(0, 6).toString('latin1');
+  return (
+    (b[0] === 0x89 && b[1] === 0x50) || // PNG
+    (b[0] === 0xff && b[1] === 0xd8) || // JPEG
+    (ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a')) || // GIF
+    (ascii.startsWith('RIFF') && b.slice(8, 12).toString('latin1') === 'WEBP') || // WEBP
+    (ascii.startsWith('BM')) || // BMP
+    (b[0] === 0x00 && b[1] === 0x00 && b[2] === 0x00) // 部分 AVIF/HEIC
+  );
+}
+
+async function fetchRemoteImage(url, dest, timeoutMs = 20000) {
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ut-video-engine' },
+    redirect: 'follow',
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const type = String(res.headers.get('content-type') || '');
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!type.includes('image') && !looksLikeImage(buf)) {
+    throw new Error('not an image (content-type: ' + (type || 'unknown') + ')');
+  }
+  writeFileSync(dest, buf);
+  return buf.length;
+}
+
+async function prepareImages(job) {
+  const props = job.props || {};
+  const refs = [];
+  if (props.cover && props.cover.image) refs.push({ obj: props.cover, key: 'image' });
+  if (Array.isArray(props.products)) {
+    props.products.forEach(p => { if (p && p.image) refs.push({ obj: p, key: 'image' }); });
+  }
+  if (!refs.length) return;
+  mkdirSync(ENGINE_IMAGES, { recursive: true });
+  // 清理超过 24 小时的旧图片
+  try {
+    const now = Date.now();
+    for (const f of readdirSync(ENGINE_IMAGES)) {
+      const full = join(ENGINE_IMAGES, f);
+      if (now - statSync(full).mtimeMs > 86400000) { try { rmSync(full); } catch {} }
+    }
+  } catch {}
+  let idx = 0;
+  for (const ref of refs) {
+    const src = ref.obj[ref.key];
+    if (!src) continue;
+    if (/^\/images\//.test(src)) { idx++; continue; } // 已经是 /images/ 路径
+    let ext = '.png';
+    const m = /\.((png|jpe?g|gif|webp|bmp|avif))(?:[?#].*)?$/i.exec(src);
+    if (m) ext = '.' + m[1].toLowerCase().replace('jpeg', 'jpg');
+    const name = (job.id || 'job') + '-img-' + idx + ext;
+    const dest = join(ENGINE_IMAGES, name);
+    try {
+      if (/^https?:\/\//.test(src)) {
+        // 网络图：下载到 public/images 同源加载。直接给 <Img> 外链会因 crossOrigin
+        // 匿名请求遭 CORS 拒绝（对方无 CORS 头），渲染直接崩溃，所以必须落地。
+        const size = await fetchRemoteImage(src, dest);
+        ref.obj[ref.key] = '/images/' + name;
+        log('image downloaded: ' + src + ' -> /images/' + name + ' (' + size + 'B)');
+      } else {
+        // 本地图：绝对路径直取；相对路径按 jobDir 解析
+        let local = src;
+        if (!existsSync(local) && !require('node:path').isAbsolute(local)) {
+          local = join(jobDir, src);
+        }
+        if (!existsSync(local)) { log('image not found, skip: ' + src); ref.obj[ref.key] = null; continue; }
+        const head = Buffer.alloc(12);
+        const fd = require('node:fs').openSync(local, 'r');
+        try { require('node:fs').readSync(fd, head, 0, 12, 0); } finally { require('node:fs').closeSync(fd); }
+        if (!looksLikeImage(head)) { log('image file has no image magic bytes, skip: ' + local); ref.obj[ref.key] = null; continue; }
+        copyFileSync(local, dest);
+        ref.obj[ref.key] = '/images/' + name;
+        log('image staged: ' + local + ' -> /images/' + name);
+      }
+    } catch (e) {
+      log('image failed (' + src + '): ' + (e && e.message || e) + ', fallback to placeholder');
+      ref.obj[ref.key] = null;
+    }
+    idx++;
+  }
+}
+
 async function main() {
   await acquireLock();
   log('lock acquired');
@@ -317,6 +407,7 @@ async function main() {
     writeStatus({ state: 'generating', message: 'building scene code' });
 
     const tpl = require(join(ROOT, 'templates', job.template, 'template.cjs'));
+    await prepareImages(job);
     const errors = tpl.validate(job.props);
     if (errors.length) {
       throw new Error('props invalid: ' + errors.join('; '));

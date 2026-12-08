@@ -23,6 +23,15 @@ import {
 
 const PROPS = __PROPS_JSON__;
 
+// 配音对齐：props.audio = { key: { src, duration } }（引擎 TTS 合成后注入，混流由 ffmpeg adelay 完成）
+// key 映射：cover=封面、'0'..'n-1'=条目卡片、outro=结尾
+const AUDIO = PROPS.audio || {};
+const FPS = 30;
+function fw(s: number): number {
+  return Math.ceil(s * FPS - 0.001) / FPS;
+}
+const narrDur = (key: string): number => (AUDIO[key] ? Number(AUDIO[key].duration) || 0 : 0);
+
 const ACC = PROPS.accent;
 const P = PROPS.orientation === 'landscape';
 const W = P ? 1920 : 1080;
@@ -185,11 +194,11 @@ export default makeScene2D(function* (view) {
   tag().position.y(tagY + 26);
   title().text('');
   yield* any(
-    tween(0.5, t => {
+    tween(fw(0.5), t => {
       tag().opacity(t);
       tag().position.y(tagY + 26 * (1 - easeOutCubic(t)));
     }),
-    tween(0.85, t => {
+    tween(fw(0.85), t => {
       title().text(TITLE.slice(0, Math.round(t * TITLE.length)));
     }),
   );
@@ -212,7 +221,14 @@ export default makeScene2D(function* (view) {
       scaleX={0}
     />,
   );
-  yield* bar().scale.x(1, 0.5, easeOutExpo);
+  yield* bar().scale.x(1, fw(0.5), easeOutExpo);
+
+  // 等待必须用 tween 而非 waitFor：waitFor 提前一帧退出且与并发线程互相干扰，
+  // 逐段累计导致成片比时间线短、配音尾句被截。
+  const animC = fw(0.5) + fw(0.5);
+  if (narrDur('cover')) {
+    yield* tween(fw(Math.max(0.3, narrDur('cover') + 0.5 - animC)), () => {});
+  }
 
   const n = PROPS.items.length;
   const cardW = P ? 760 : 920;
@@ -223,6 +239,7 @@ export default makeScene2D(function* (view) {
   const cardX = P ? 430 : 0;
 
   const refs: ItemRefs[] = [];
+  const cardAnim = fw(0.45) + fw(0.3) + fw(0.4);
   for (let i = 0; i < n; i++) {
     const r: ItemRefs = {
       card: createRef<Rect>(),
@@ -307,11 +324,14 @@ export default makeScene2D(function* (view) {
       </Rect>,
     );
     yield* any(
-      tween(0.45, t => r.card().opacity(t)),
-      tween(0.5, t => r.card().position.y(y + 46 * (1 - easeOutCubic(t)))),
+      tween(fw(0.45), t => r.card().opacity(t)),
+      tween(fw(0.5), t => r.card().position.y(y + 46 * (1 - easeOutCubic(t)))),
     );
-    yield* tween(0.3, t => r.num().opacity(t));
-    yield* tween(0.4, t => r.num().scale(0.6 + 0.4 * easeOutBack(t)));
+    yield* tween(fw(0.3), t => r.num().opacity(t));
+    yield* tween(fw(0.4), t => r.num().scale(0.6 + 0.4 * easeOutBack(t)));
+    if (narrDur(String(i))) {
+      yield* tween(fw(Math.max(0.3, narrDur(String(i)) + 0.5 - cardAnim)), () => {});
+    }
   }
 
   const bottom = startY + (n - 1) * gap + cardH / 2;
@@ -346,11 +366,16 @@ export default makeScene2D(function* (view) {
     </Node>,
   );
   yield* all(
-    tween(0.5, t => out().opacity(t)),
-    tween(0.6, t => out().position.y(outroY + 26 * (1 - easeOutCubic(t)))),
+    tween(fw(0.5), t => out().opacity(t)),
+    tween(fw(0.6), t => out().position.y(outroY + 26 * (1 - easeOutCubic(t)))),
   );
-  yield* waitFor(0.8);
-  yield* waitFor(PROPS.hold);
+  const animO = fw(0.6);
+  if (narrDur('outro')) {
+    yield* tween(fw(Math.max(0.4, narrDur('outro') + 1.3 - animO)), () => {});
+  } else {
+    yield* tween(fw(0.8), () => {});
+    yield* tween(fw(PROPS.hold), () => {});
+  }
 });
 `;
 
@@ -400,8 +425,39 @@ function build(props) {
     })),
     outro: { line1: props.outro.line1, line2: props.outro.line2 },
     hold: Math.min(10, Math.max(0, Number(props.hold) || 0)),
+    audio: props.audio || {},
   };
   return SCENE.replace('__PROPS_JSON__', JSON.stringify(normalized, null, 2));
+}
+
+// 模块级帧网格取整：narrationOffsets 的理想时间线必须与场景内 fw() 公式一致
+const FPS = 30;
+function fw(s) {
+  return Math.ceil(s * FPS - 0.001) / FPS;
+}
+
+// 各段配音的理想起点（秒）与总时长，render-job 用它做 ffmpeg adelay 定位
+function narrationOffsets(props) {
+  const A = props.audio || {};
+  const dur = k => (A[k] && Number(A[k].duration)) || 0;
+  const offsets = {};
+  let t = 0;
+  const animC = fw(0.5) + fw(0.5);
+  const dc = dur('cover');
+  if (dc) offsets.cover = t;
+  t += dc ? Math.max(animC + fw(0.3), dc + 0.5) : animC;
+  const cardAnim = fw(0.45) + fw(0.3) + fw(0.4);
+  (Array.isArray(props.items) ? props.items : []).forEach((s, i) => {
+    const di = dur(String(i));
+    if (di) offsets[String(i)] = t;
+    t += di ? Math.max(cardAnim + fw(0.3), di + 0.5) : cardAnim;
+  });
+  const animO = fw(0.6);
+  const doo = dur('outro');
+  if (doo) offsets.outro = t;
+  // 结尾多留 1.3 秒：保证尾句完整
+  t += doo ? Math.max(animO + fw(0.4), doo + 1.3) : animO + fw(0.8) + fw(Number(props.hold) || 0);
+  return { offsets, total: Math.round(t * 1000) / 1000 };
 }
 
 module.exports = {
@@ -411,9 +467,13 @@ module.exports = {
   background: '#050810',
   validate,
   build,
+  narrationOffsets,
   estimateSeconds(props) {
     const n = (props.items || []).length || 2;
     const hold = Number(props.hold) || 0;
+    const A = props.audio || {};
+    const hasAudio = Object.keys(A).some(k => Number(A[k] && A[k].duration) > 0);
+    if (hasAudio) return Math.round(narrationOffsets(props).total * 10) / 10;
     return Math.round((2.2 + n * 1.15 + hold) * 10) / 10;
   },
 };

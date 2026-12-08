@@ -6,6 +6,25 @@
   "required": ["tag", "title", "items", "outro"],
   "properties": {
     "orientation": { "type": "string", "enum": ["portrait", "landscape"], "default": "portrait", "description": "画幅方向：portrait 竖屏 1080x1920，landscape 横屏 1920x1080" },
+    "narration": {
+      "type": "object",
+      "description": "AI 配音：默认必须生成此字段（自动配音，默认男声 zh-CN-YunxiNeural 阳光），除非用户明确说不要配音/静音/纯音乐；用户说男声用 zh-CN-YunxiNeural（默认），女声用 zh-CN-XiaoxiaoNeural，少年音用 zh-CN-YunxiaNeural；每条要点一段 items，key=cover/条目下标/outro",
+      "properties": {
+        "voice": { "type": "string", "default": "zh-CN-YunxiNeural", "description": "音色，支持中文关键词（代码级映射）：男声/男=zh-CN-YunxiNeural（默认阳光男声），播音腔/新闻/磁性=zh-CN-YunyangNeural，女声/女=zh-CN-XiaoxiaoNeural，少年=zh-CN-YunxiaNeural，女少年/温柔女=zh-CN-XiaoyiNeural；也可直接传 ShortName" },
+        "rate": { "type": "string", "default": "+0%", "description": "语速，如 +10% / -10%" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "对齐位置：cover / 0,1,2...（items 下标）/ outro" },
+              "text": { "type": "string", "description": "该段配音文案" }
+            },
+            "required": ["key", "text"]
+          }
+        }
+      }
+    },
     "palette": { "type": "string", "enum": ["sunset", "ocean", "candy", "forest"], "default": "sunset", "description": "配色主题：sunset 橙红紫、ocean 青蓝紫、candy 粉紫、forest 绿青蓝" },
     "tag": { "type": "string", "maxLength": 16, "description": "顶部胶囊标签文字，如：新品首发" },
     "title": { "type": "string", "maxLength": 14, "description": "主标题，白色特大字，如：这个夏天玩点大的" },
