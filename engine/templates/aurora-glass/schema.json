@@ -1,0 +1,54 @@
+{
+  "$id": "ut-video/template/aurora-glass",
+  "title": "极光玻璃（横竖屏通用）",
+  "description": "深邃夜空渐变底 + 三色极光光斑缓慢漂移 + 星点闪烁，白色玻璃拟态卡片配彩色渐变编号，光感高级、动效柔和。适合品牌宣传、产品发布、能力总览。orientation 选 portrait(1080x1920) 或 landscape(1920x1080)。2-4 个要点。",
+  "type": "object",
+  "required": ["tag", "title", "accent", "items", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "enum": ["portrait", "landscape"], "default": "portrait", "description": "画幅方向：portrait 竖屏 1080x1920，landscape 横屏 1920x1080" },
+    "narration": {
+      "type": "object",
+      "description": "AI 配音：默认必须生成此字段（自动配音，默认男声 zh-CN-YunxiNeural 阳光），除非用户明确说不要配音/静音/纯音乐；用户说男声用 zh-CN-YunxiNeural（默认），女声用 zh-CN-XiaoxiaoNeural，少年音用 zh-CN-YunxiaNeural；每条要点一段 items，key=cover/条目下标/outro",
+      "properties": {
+        "voice": { "type": "string", "default": "zh-CN-YunxiNeural", "description": "音色，支持中文关键词（代码级映射）：男声/男=zh-CN-YunxiNeural（默认阳光男声），播音腔/新闻/磁性=zh-CN-YunyangNeural，女声/女=zh-CN-XiaoxiaoNeural，少年=zh-CN-YunxiaNeural，女少年/温柔女=zh-CN-XiaoyiNeural；也可直接传 ShortName" },
+        "rate": { "type": "string", "default": "+0%", "description": "语速，如 +10% / -10%" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "对齐位置：cover / 0,1,2...（items 下标）/ outro" },
+              "text": { "type": "string", "description": "该段配音文案" }
+            },
+            "required": ["key", "text"]
+          }
+        }
+      }
+    },
+    "tag": { "type": "string", "maxLength": 22, "pattern": "^[\\x00-\\x7F]+$", "description": "顶部小标签，纯 ASCII，如 AURORA / BRAND" },
+    "title": { "type": "string", "maxLength": 14, "description": "主标题，逐字打出，如：全新一代引擎" },
+    "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "极光主色，推荐 #22d3ee 青、#f472b6 粉、#a3e635 绿" },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 12, "description": "要点名，如：一体化架构" },
+          "desc": { "type": "string", "maxLength": 22, "description": "一句话说明，可空" }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "maxLength": 14, "description": "收尾主句，白色大字" },
+        "line2": { "type": "string", "maxLength": 24, "description": "收尾小字，如 usualtool.com" }
+      }
+    },
+    "hold": { "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "收尾画面额外停留秒数(0-10)，用于拉长整片时长" }
+  }
+}

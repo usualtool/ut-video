@@ -1,0 +1,71 @@
+{
+  "$id": "ut-video/template/explainer-cards",
+  "title": "多页讲解卡（竖屏）",
+  "description": "多页科普/盘点讲解卡：开场封面（居中小标签+两行大标题+彩色 pill 标签）+ 2-8 个内容页（特大标题+彩色副标题+对勾清单逐条入场）+ 结尾页（居中两行大标题），每页主题色自动驱动背景渐变光斑，页间交叉淡入淡出。适合科普、对比盘点、清单速览类 20-40 秒视频。固定竖屏 1080x1920，不支持横屏。文本长度按视觉宽度校验：中文/全角字符计 1，英文/半角字符计 0.6。",
+  "type": "object",
+  "required": ["kicker", "cover", "pages", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "enum": ["portrait"], "default": "portrait", "description": "固定 portrait 竖屏 1080x1920，不支持横屏" },
+    "narration": {
+      "type": "object",
+      "description": "AI 配音：默认必须生成此字段（自动配音，默认男声 zh-CN-YunxiNeural 阳光），除非用户明确说不要配音/静音/纯音乐；用户说男声用 zh-CN-YunxiNeural（默认），女声用 zh-CN-XiaoxiaoNeural，少年音用 zh-CN-YunxiaNeural；每页一段 items，key=cover/页下标/outro",
+      "properties": {
+        "voice": { "type": "string", "default": "zh-CN-YunxiNeural", "description": "音色，支持中文关键词（代码级映射）：男声/男=zh-CN-YunxiNeural（默认阳光男声），播音腔/新闻/磁性=zh-CN-YunyangNeural，女声/女=zh-CN-XiaoxiaoNeural，少年=zh-CN-YunxiaNeural，女少年/温柔女=zh-CN-XiaoyiNeural；也可直接传 ShortName" },
+        "rate": { "type": "string", "default": "+0%", "description": "语速，如 +10% / -10%" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "对齐位置：cover / 0,1,2...（pages 下标）/ outro" },
+              "text": { "type": "string", "description": "该段配音文案" }
+            },
+            "required": ["key", "text"]
+          }
+        }
+      }
+    },
+    "kicker": { "type": "string", "description": "封面小标签，居中显示，视觉宽度≤10，如：开源协议速览" },
+    "cover": {
+      "type": "object",
+      "required": ["title", "highlight", "tags"],
+      "properties": {
+        "title": { "type": "string", "description": "封面主标题前半句，深色居中，视觉宽度≤8，如：30 秒看懂" },
+        "highlight": { "type": "string", "description": "封面主标题后半句，主题色居中，视觉宽度≤8，如：6 大开源协议" },
+        "tags": { "type": "array", "minItems": 2, "maxItems": 5, "items": { "type": "string", "description": "视觉宽度≤6，如 MIT、Apache 2.0" }, "description": "封面 pill 标签，居中一排" }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["title", "subtitle", "bullets"],
+        "properties": {
+          "title": { "type": "string", "description": "页面特大标题，左对齐，视觉宽度≤9，如：MIT、Apache 2.0" },
+          "subtitle": { "type": "string", "description": "一句话定性副标题，主题色，视觉宽度≤15，如：最宽松，几乎随便用" },
+          "theme": { "type": "string", "enum": ["purple", "blue", "red", "green", "orange", "teal"], "description": "页面主题色，驱动标题深色、副标题、对勾与背景光斑" },
+          "bullets": { "type": "array", "minItems": 2, "maxItems": 10, "items": { "type": "string", "description": "视觉宽度≤13" }, "description": "对勾清单，逐条入场，最多 10 条" }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "description": "结尾主句前半，深色居中，视觉宽度≤7，如：选对协议" },
+        "line2": { "type": "string", "description": "结尾主句后半，主题色居中，视觉宽度≤8，如：开源不踩坑" }
+      }
+    },
+    "hold": {
+      "type": "object",
+      "properties": {
+        "cover": { "type": "number", "minimum": 0, "maximum": 8, "description": "封面额外停留秒数，默认 1" },
+        "page": { "type": "number", "minimum": 0, "maximum": 8, "description": "每个内容页额外停留秒数，默认 1.6" },
+        "outro": { "type": "number", "minimum": 0, "maximum": 8, "description": "结尾页额外停留秒数，默认 1" }
+      },
+      "description": "各段落停留时长，用于拉长整片"
+    }
+  }
+}

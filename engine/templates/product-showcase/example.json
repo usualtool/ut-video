@@ -1,0 +1,60 @@
+{
+  "orientation": "portrait",
+  "accent": "#e94b3c",
+  "soft": "#f5e8e5",
+  "cover": {
+    "brand": "零度可口可乐",
+    "title": "夏日酷爽",
+    "subtitle": "无糖零卡 清凉一夏"
+  },
+  "products": [
+    {
+      "name": "经典原味",
+      "tagline": "无糖 零卡路里",
+      "features": [
+        "纯正可乐风味",
+        "零卡无负担",
+        "冰镇更爽",
+        "全球畅销"
+      ],
+      "specs": [
+        { "key": "净含量", "value": "500ml" },
+        { "key": "糖份", "value": "0g" },
+        { "key": "能量", "value": "0kJ" }
+      ]
+    },
+    {
+      "name": "樱桃限定",
+      "tagline": "新鲜樱桃 风味浓郁",
+      "features": [
+        "真实樱桃风味",
+        "夏日限定上市",
+        "搭配冰块更佳"
+      ],
+      "specs": [
+        { "key": "净含量", "value": "330ml" },
+        { "key": "糖份", "value": "0g" },
+        { "key": "限定", "value": "是" }
+      ]
+    },
+    {
+      "name": "柠檬清爽",
+      "tagline": "清新柠檬 爽口解腻",
+      "features": [
+        "柠檬香气扑鼻",
+        "清爽不甜腻",
+        "佐餐好搭档",
+        "冰镇 4℃ 最佳"
+      ],
+      "specs": [
+        { "key": "净含量", "value": "500ml" },
+        { "key": "糖份", "value": "0g" },
+        { "key": "口味", "value": "柠檬" }
+      ]
+    }
+  ],
+  "outro": {
+    "line1": "夏日限定",
+    "line2": "即刻畅享"
+  }
+}

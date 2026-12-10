@@ -1,0 +1,81 @@
+{
+  "$id": "ut-video/template/product-showcase",
+  "title": "产品图片展示（竖屏）",
+  "description": "产品图片介绍视频：封面（产品大图居中 + 品牌 pill + 产品名大标题 + slogan）+ 2-6 个产品详情页（上半产品图圆角卡片 + 下半产品名 + 一句话卖点 + 最多 4 条特性 bullet + 最多 4 个规格 chip）+ 结尾页（品牌色背景 + CTA 行动号召卡片）。固定竖屏 1080x1920，不支持横屏。图片通过 props.cover.image 和 products[i].image 传入本地路径或 URL。文本长度按视觉宽度校验：中文/全角字符计 1，英文/半角字符计 0.58。",
+  "type": "object",
+  "required": ["accent", "cover", "products", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "enum": ["portrait"], "default": "portrait", "description": "固定 portrait 竖屏 1080x1920，不支持横屏" },
+    "narration": {
+      "type": "object",
+      "description": "AI 配音：默认必须生成此字段（自动配音，默认男声 zh-CN-YunxiNeural 阳光），除非用户明确说不要配音/静音/纯音乐；用户说男声用 zh-CN-YunxiNeural（默认），女声用 zh-CN-XiaoxiaoNeural，少年音用 zh-CN-YunxiaNeural；每页一段，key=cover/页下标/outro",
+      "properties": {
+        "voice": { "type": "string", "default": "zh-CN-YunxiNeural", "description": "音色，支持中文关键词（代码级映射）：男声/男=zh-CN-YunxiNeural（默认阳光男声），播音腔/新闻/磁性=zh-CN-YunyangNeural，女声/女=zh-CN-XiaoxiaoNeural，少年=zh-CN-YunxiaNeural，女少年/温柔女=zh-CN-XiaoyiNeural；也可直接传 ShortName" },
+        "rate": { "type": "string", "default": "+0%", "description": "语速，如 +10% / -10%" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "对齐位置：cover / 0,1,2...（products 下标）/ outro" },
+              "text": { "type": "string", "description": "该段配音文案" }
+            },
+            "required": ["key", "text"]
+          }
+        }
+      }
+    },
+    "accent": { "type": "string", "description": "品牌主色 6 位 hex，如 #e94b3c（可口可乐）、#2563eb（蓝）、#10b981（绿）" },
+    "soft": { "type": "string", "description": "品牌柔和背景色 6 位 hex，如 #f5e8e5，可选，默认根据 accent 自动算" },
+    "cover": {
+      "type": "object",
+      "required": ["brand", "title"],
+      "properties": {
+        "image": { "type": "string", "description": "封面产品图：支持本地绝对路径、相对 jobDir 的相对路径、http(s) URL（引擎自动下载到本地同源加载，避免 CORS 渲染崩溃）；文件缺失或非图片内容时自动回退为渐变占位卡片" },
+        "brand": { "type": "string", "description": "品牌名，pill 标签显示，视觉宽度 <= 8，如 COCA·COLA" },
+        "title": { "type": "string", "description": "产品大标题，居中显示，视觉宽度 <= 10，如 零度可口可乐" },
+        "subtitle": { "type": "string", "description": "副标题/Slogan，居中显示，视觉宽度 <= 14，如 无糖零卡 酷爽一夏" }
+      }
+    },
+    "products": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "image": { "type": "string", "description": "该产品展示图：本地绝对/相对路径或 http(s) URL（自动下载），缺失时渐变占位兜底" },
+          "name": { "type": "string", "description": "产品名/子标题，视觉宽度 <= 9，如 樱桃味" },
+          "tagline": { "type": "string", "description": "一句话卖点，主题色，视觉宽度 <= 12，如 新鲜樱桃 风味浓郁" },
+          "features": {
+            "type": "array",
+            "maxItems": 4,
+            "items": { "type": "string", "description": "视觉宽度 <= 14" },
+            "description": "最多 4 条特性 bullet，带圆点入场"
+          },
+          "specs": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string", "description": "规格名，如 净含量" },
+                "value": { "type": "string", "description": "规格值，如 500ml" }
+              }
+            },
+            "description": "最多 4 个规格 chip，如 [{key:'净含量',value:'500ml'},{key:'糖份',value:'0g'}]"
+          }
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "required": ["line1", "line2"],
+      "properties": {
+        "line1": { "type": "string", "description": "CTA 上半句，白色大字，视觉宽度 <= 8，如 夏日限定" },
+        "line2": { "type": "string", "description": "CTA 下半句，白色粗体，视觉宽度 <= 8，如 即刻畅享" }
+      }
+    }
+  }
+}

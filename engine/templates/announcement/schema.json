@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "template/announcement",
+  "title": "announcement — 新闻公告通知模板",
+  "description": "正式稳重的公告/通知/新闻发布模板，蓝白主色，适合企业通知、政策公告、活动发布等场景。竖屏 1080×1920。默认配音：zh-CN-YunyangNeural（新闻播音男声）。",
+  "type": "object",
+  "required": ["accent", "cover", "items", "outro"],
+  "properties": {
+    "orientation": { "type": "string", "const": "portrait" },
+    "accent": { "type": "string", "description": "主色（6位hex），默认 #1e40af 深蓝。封面/结尾页整幅底色 + 要点页装饰色" },
+    "soft": { "type": "string", "description": "淡色（6位hex），默认 #dbeafe，要点页背景装饰圆用" },
+    "cover": {
+      "type": "object",
+      "description": "封面页：整幅主色渐变，中央白色标题",
+      "properties": {
+        "tag": { "type": "string", "description": "顶部小标签，如'公告'/'通知'/'关于'" },
+        "title": { "type": "string", "description": "主标题（必填，≤10字宽）" },
+        "subtitle": { "type": "string", "description": "副标题/发布日期行（≤14字宽）" }
+      },
+      "required": ["title"]
+    },
+    "items": {
+      "type": "array",
+      "description": "正文要点条目，2-6 条，每条独立一页（白底）",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "description": "要点标题（必填，≤12字宽）" },
+          "content": { "type": "string", "description": "要点正文内容，建议 ≤80 字" }
+        },
+        "required": ["title", "content"]
+      }
+    },
+    "outro": {
+      "type": "object",
+      "description": "结尾落款页，整幅主色渐变",
+      "properties": {
+        "issuer": { "type": "string", "description": "发布主体/落款单位（必填）" },
+        "date": { "type": "string", "description": "发布日期" },
+        "contact": { "type": "string", "description": "联系方式或补充说明" }
+      },
+      "required": ["issuer"]
+    },
+    "narration": {
+      "type": "object",
+      "description": "自动配音配置（不传则无声）。默认 voice='新闻播音' → zh-CN-YunyangNeural",
+      "properties": {
+        "voice": { "type": "string", "default": "新闻播音" },
+        "rate": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "封面=cover、第1条=0、第2条=1... 结尾=outro" },
+              "text": { "type": "string" }
+            },
+            "required": ["key", "text"]
+          }
+        }
+      }
+    }
+  }
+}

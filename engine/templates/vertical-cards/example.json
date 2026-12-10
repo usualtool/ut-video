@@ -1,0 +1,46 @@
+{
+  "title": "30 秒避开装修坑",
+  "accent": "#3b82f6",
+  "cards": [
+    {
+      "name": "合同先行",
+      "point": "先签合同，再开工",
+      "pointColor": "#b45309",
+      "rows": [
+        { "text": "报价单逐项写清，防增项" },
+        { "text": "工期违约金写进合同" },
+        { "color": "#ef4444", "text": "口头承诺一律不算数" }
+      ],
+      "chips": ["增项", "违约金", "保修期"],
+      "meterLabel": "避坑完备度",
+      "meterRatio": 0.75
+    },
+    {
+      "name": "材料把关",
+      "point": "主材进场先验收",
+      "pointColor": "#15803d",
+      "rows": [
+        { "text": "型号批次对报价单" },
+        { "text": "索要质检报告" },
+        { "color": "#ef4444", "text": "以次充好立即停工" }
+      ],
+      "chips": ["验收", "质检", "留样"],
+      "meterLabel": "避坑完备度",
+      "meterRatio": 0.8
+    },
+    {
+      "name": "付款节奏",
+      "point": "按进度分期付",
+      "pointColor": "#1d4ed8",
+      "rows": [
+        { "text": "开工30% 中期30%" },
+        { "text": "尾款验收后再付" },
+        { "color": "#ef4444", "text": "一次性付清 = 没退路" }
+      ],
+      "chips": ["分期", "留尾款"],
+      "meterLabel": "避坑完备度",
+      "meterRatio": 0.85
+    }
+  ],
+  "outro": { "line1": "先规划", "line2": "再开工" }
+}

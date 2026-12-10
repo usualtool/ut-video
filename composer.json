@@ -1,0 +1,22 @@
+{
+  "name": "usualtool/ut-video",
+  "description": "UT Framework AI video engine: props in, Motion Canvas headless render out",
+  "homepage": "https://github.com/usualtool",
+  "license": "Apache-2.0",
+  "type": "composer-plugin",
+  "require": {
+    "php": ">=7.4",
+    "composer-plugin-api": "^1.0 || ^2.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "UsualTool\\Video\\": "src/"
+    }
+  },
+  "extra": {
+    "class": "UsualTool\\Video\\Plugin",
+    "ut": {
+      "module": "ut-video"
+    }
+  }
+}
